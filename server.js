@@ -1,0 +1,14 @@
+{
+  "name": "fplace",
+  "version": "2.0.0",
+  "description": "FPlace — Pinta el Mundo en tiempo real",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.16.0"
+  },
+  "engines": { "node": ">=18" }
+}

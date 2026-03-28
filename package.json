@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FPlace — Pinta el Mundo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231a73e8'/><text y='24' x='3' font-size='22'>🗺</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════ VARIABLES ══════════════ */
+:root{
+  --bg:#0d1117;--surf:#161b22;--surf2:#21262d;--surf3:#30363d;
+  --border:#30363d;--border2:#484f58;
+  --text:#e6edf3;--text2:#8b949e;--text3:#484f58;
+  --blue:#1a73e8;--green:#34a853;--yellow:#fbbc04;
+  --red:#ea4335;--purple:#a371f7;--teal:#00bcd4;
+  --shadow:rgba(0,0,0,.5);--hud:rgba(22,27,34,.97);--r:10px;
+}
+[data-theme=light]{
+  --bg:#f6f8fa;--surf:#fff;--surf2:#f6f8fa;--surf3:#eaeef2;
+  --border:#d0d7de;--border2:#afb8c1;
+  --text:#1f2328;--text2:#656d76;--text3:#afb8c1;
+  --shadow:rgba(31,35,40,.12);--hud:rgba(255,255,255,.97);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'Google Sans',sans-serif;touch-action:none}
+body{background:var(--bg);color:var(--text)}
+button{font-family:'Google Sans',sans-serif;cursor:pointer;border:none;outline:none}
+input,select{font-family:'Google Sans',sans-serif;outline:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ══════════════ TOPBAR ══════════════ */
+#topbar{
+  position:fixed;top:0;left:0;right:0;height:52px;z-index:600;
+  display:flex;align-items:center;gap:7px;padding:0 10px;
+  background:var(--surf);border-bottom:1px solid var(--border);
+  box-shadow:0 1px 6px var(--shadow);overflow:hidden;
+}
+#logo{font-size:20px;font-weight:700;flex-shrink:0;user-select:none;display:flex}
+.lf{color:var(--red)}.lp{color:var(--yellow)}.ll{color:var(--green)}
+.la{color:var(--blue)}.lc{color:var(--red)}.le{color:var(--green)}
+.tbdiv{width:1px;height:26px;background:var(--border);flex-shrink:0}
+.tbsp{flex:1}
+
+/* Points */
+#pts-pill{
+  display:flex;align-items:center;gap:5px;
+  background:var(--surf2);border:1.5px solid var(--blue);
+  border-radius:20px;padding:4px 10px;flex-shrink:0;cursor:default;
+}
+#pts-icon{font-size:15px}
+#pts-val{font-size:15px;font-weight:700;color:var(--blue);font-family:'Roboto Mono',monospace;min-width:20px}
+#pts-max{font-size:9px;color:var(--text2)}
+#pts-bar-w{width:36px;height:3px;background:var(--surf3);border-radius:2px;margin-top:1px}
+#pts-bar{height:3px;background:var(--blue);border-radius:2px;transition:width .3s;width:100%}
+
+/* Level */
+#lv-pill{
+  display:flex;align-items:center;gap:5px;
+  background:var(--surf2);border:1px solid var(--border);
+  border-radius:20px;padding:4px 10px;cursor:pointer;flex-shrink:0;transition:all .2s;
+}
+#lv-pill:hover{border-color:var(--yellow)}
+#lv-circle{width:24px;height:24px;border-radius:50%;background:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#1a1a1a;flex-shrink:0}
+#lv-info{display:flex;flex-direction:column}
+#lv-name{font-size:10px;font-weight:500}
+#lv-xp{font-size:8px;color:var(--text2);font-family:'Roboto Mono',monospace}
+#lv-xpbar{width:40px;height:3px;background:var(--surf3);border-radius:2px;margin-top:1px}
+#lv-xpfill{height:3px;background:var(--yellow);border-radius:2px;width:0%;transition:width .4s}
+
+/* Player num + online */
+#player-info{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);flex-shrink:0}
+.odot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#pnum{color:var(--yellow);font-weight:700;font-family:'Roboto Mono',monospace}
+#onl-num{font-family:'Roboto Mono',monospace}
+
+#theme-btn,#user-btn{
+  width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:14px;transition:all .2s;flex-shrink:0;
+}
+#theme-btn{background:var(--surf2);border:1px solid var(--border);color:var(--text)}
+#theme-btn:hover{border-color:var(--blue)}
+#user-btn{background:var(--blue);color:#fff;font-weight:700;font-size:13px}
+#user-btn:hover{opacity:.85}
+
+/* ══════════════ MAP ══════════════ */
+#map{position:fixed;top:52px;left:0;right:0;bottom:0;overflow:hidden;background:#0a0a14;touch-action:none}
+#wc,#cc{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;top:0;left:0}
+#cc{pointer-events:none;z-index:5}
+#guide-ghost{position:absolute;pointer-events:none;z-index:4;display:none;image-rendering:pixelated;border:2px dashed rgba(255,255,255,.55);border-radius:2px}
+
+/* Pixel confirm cursor */
+#confirm-cursor{
+  position:absolute;pointer-events:none;z-index:20;display:none;
+  border:2px solid #fff;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5);
+  transition:left .04s,top .04s;
+}
+
+/* ══════════════ LEFT PANEL ══════════════ */
+#lpanel{
+  position:fixed;top:60px;left:8px;bottom:60px;width:236px;z-index:300;
+  display:flex;flex-direction:column;gap:6px;overflow-y:auto;overflow-x:hidden;
+  pointer-events:none;transition:transform .28s;
+}
+#lpanel.hide{transform:translateX(-254px)}
+.lpc{background:var(--hud);border:1px solid var(--border);border-radius:var(--r);padding:11px;pointer-events:all;backdrop-filter:blur(12px);box-shadow:0 2px 8px var(--shadow)}
+.lpt{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:9px;display:flex;align-items:center;gap:4px}
+
+/* Palette */
+#pal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:7px}
+.sw{aspect-ratio:1;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:transform .1s,border-color .1s;position:relative}
+.sw:hover{transform:scale(1.18);z-index:2}
+.sw.on{border-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+[data-theme=light] .sw.on{border-color:#222}
+/* transparent swatch special */
+.sw.transp{
+  background:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),
+             linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%) !important;
+  background-size:8px 8px!important;background-position:0 0,4px 4px!important;
+  border:2px dashed var(--border2)!important;
+}
+.sw.transp.on{border-color:var(--red)!important}
+#cust-row{display:flex;gap:5px;align-items:center;margin-top:2px}
+#cust-inp{width:30px;height:26px;border:1px solid var(--border);border-radius:5px;cursor:pointer;background:none;padding:0}
+#cust-btn{flex:1;padding:4px 5px;background:var(--surf2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:10px;transition:all .15s}
+#cust-btn:hover{border-color:var(--blue);color:var(--blue)}
+#col-prev{margin-top:5px;height:24px;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:9px;font-family:'Roboto Mono',monospace;transition:background .2s}
+
+/* Brush */
+#br-row{display:flex;gap:3px}
+.br{flex:1;padding:5px 2px;border-radius:7px;background:var(--surf2);border:1px solid var(--border);color:var(--text2);font-size:9px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;transition:all .12s}
+.br:hover{border-color:var(--blue);color:var(--blue)}
+.br.on{background:rgba(26,115,232,.1);border-color:var(--blue);color:var(--blue);font-weight:700}
+.bdot{border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* Tools */
+#tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.to{padding:7px 4px;border-radius:7px;background:var(--surf2);border:1px solid var(--border);color:var(--text2);font-size:10px;text-align:center;transition:all .12s;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px}
+.to:hover{border-color:var(--blue);color:var(--blue)}
+.to.on{background:rgba(26,115,232,.1);border-color:var(--blue);color:var(--blue);font-weight:700}
+#t-line{grid-column:1/-1}
+#t-erase-own{grid-column:1/-1;border-color:var(--border2)}
+#t-erase-own.on{background:rgba(0,188,212,.1);border-color:var(--teal);color:var(--teal)}
+#t-erase-own:hover{border-color:var(--teal);color:var(--teal)}
+
+/* Image Guide */
+#dz{border:2px dashed var(--border2);border-radius:9px;padding:11px;text-align:center;cursor:pointer;position:relative;transition:all .2s}
+#dz:hover,#dz.ov{border-color:var(--blue);background:rgba(26,115,232,.04)}
+#dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#dz-txt{font-size:10px;color:var(--text2);line-height:1.5}
+#guide-panel{display:none;flex-direction:column;gap:8px;margin-top:8px}
+#guide-canvas{border-radius:7px;border:1px solid var(--border);width:100%;display:block}
+#guide-info{font-size:9px;color:var(--text2);line-height:1.6}
+#guide-pal{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.gpsw{width:18px;height:18px;border-radius:3px;cursor:pointer;border:1px solid rgba(255,255,255,.1);transition:transform .1s}
+.gpsw:hover{transform:scale(1.2)}
+.gctrl{display:flex;justify-content:space-between;font-size:9px;color:var(--text2);margin-bottom:2px}
+.gctrl span{color:var(--text);font-weight:700;font-family:'Roboto Mono',monospace}
+input[type=range]{width:100%;accent-color:var(--blue);margin:1px 0 6px}
+
+/* Coords input */
+#coord-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.coord-inp{width:62px;padding:5px 7px;background:var(--surf2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:11px;font-family:'Roboto Mono',monospace;text-align:center}
+.coord-inp:focus{border-color:var(--blue)}
+#go-coords-btn{flex:1;padding:5px 6px;background:var(--blue);border:none;border-radius:7px;color:#fff;font-size:10px;font-weight:700;cursor:pointer;transition:opacity .2s}
+#go-coords-btn:hover{opacity:.85}
+#place-guide-btn{width:100%;padding:7px;background:var(--surf2);border:1px solid var(--blue);border-radius:7px;color:var(--blue);font-size:10px;font-weight:700;cursor:pointer;margin-top:2px;transition:all .15s}
+#place-guide-btn:hover{background:rgba(26,115,232,.1)}
+#guide-clear{width:100%;padding:5px;border-radius:6px;background:transparent;border:1px solid var(--border);color:var(--text2);font-size:10px;margin-top:2px;cursor:pointer;transition:all .15s}
+#guide-clear:hover{border-color:var(--red);color:var(--red)}
+
+/* Leaderboard */
+#lb{display:flex;flex-direction:column;gap:4px}
+.lbr{display:flex;align-items:center;gap:6px;padding:5px 7px;background:var(--surf2);border-radius:7px;font-size:10px;border:1px solid transparent;transition:border-color .15s}
+.lbr:hover{border-color:var(--border)}
+.lbav{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+.lbi{flex:1;min-width:0}
+.lbn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.lbp{font-size:8px;color:var(--text2);font-family:'Roboto Mono',monospace}
+
+/* Admin */
+#admin-card{display:none}
+.adm-btn{width:100%;padding:7px;border-radius:7px;border:1px solid var(--border);background:var(--surf2);color:var(--text);font-size:10px;cursor:pointer;transition:all .15s;margin-bottom:4px}
+.adm-btn:hover{border-color:var(--red);color:var(--red)}
+.adm-inp{width:100%;padding:5px 9px;background:var(--surf2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:10px;margin-bottom:4px}
+.adm-inp:focus{border-color:var(--red)}
+
+/* Shortcuts */
+#kbd{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.kr{display:flex;justify-content:space-between;align-items:center;font-size:9px;color:var(--text2);padding:2px 0}
+kbd{background:var(--surf3);border:1px solid var(--border);border-radius:3px;padding:1px 4px;font-family:'Roboto Mono',monospace;font-size:8px;color:var(--text);flex-shrink:0}
+
+/* ══════════════ HUDs ══════════════ */
+#coords-hud{
+  position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
+  background:var(--hud);border:1px solid var(--border);border-radius:20px;
+  padding:4px 14px;font-size:11px;color:var(--text2);z-index:200;
+  pointer-events:none;font-family:'Roboto Mono',monospace;
+  box-shadow:0 2px 8px var(--shadow);backdrop-filter:blur(8px);
+}
+#coords-hud b{color:var(--text)}
+
+#zctrl{position:fixed;bottom:68px;right:8px;z-index:400;display:flex;flex-direction:column;gap:3px}
+.zbtn{width:36px;height:36px;background:var(--hud);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px var(--shadow);backdrop-filter:blur(8px);transition:all .15s}
+.zbtn:hover{border-color:var(--blue);color:var(--blue)}
+#zpct{background:var(--hud);border:1px solid var(--border);border-radius:7px;padding:3px 0;font-size:9px;color:var(--text2);text-align:center;font-family:'Roboto Mono',monospace;backdrop-filter:blur(8px)}
+
+/* Minimap */
+#mmap{position:fixed;bottom:58px;left:252px;z-index:250;border-radius:8px;overflow:hidden;border:1px solid var(--border);box-shadow:0 2px 8px var(--shadow);transition:left .28s}
+#mmap.shift{left:8px}
+#mmcanvas{width:100px;height:56px;display:block;image-rendering:pixelated}
+#mmvp{position:absolute;border:1.5px solid var(--blue);pointer-events:none;top:0;left:0;border-radius:1px}
+
+/* Pixel tooltip */
+#pxtip{position:fixed;background:var(--hud);border:1px solid var(--border);border-radius:7px;padding:5px 10px;font-size:10px;pointer-events:none;z-index:700;display:none;backdrop-filter:blur(8px);box-shadow:0 2px 8px var(--shadow);line-height:1.7}
+.to-own{color:var(--blue);font-weight:700}
+.to-xy{color:var(--text2);font-family:'Roboto Mono',monospace;font-size:9px}
+
+/* Notifs */
+#notifs{position:fixed;top:60px;right:8px;z-index:800;display:flex;flex-direction:column;gap:5px;pointer-events:none;width:230px}
+.ntf{background:var(--hud);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:11px;line-height:1.4;backdrop-filter:blur(8px);box-shadow:0 2px 8px var(--shadow);animation:nin .22s ease,nout .3s ease 2.7s forwards}
+.n-ok{border-color:rgba(52,168,83,.5);color:var(--green)}
+.n-lvl{border-color:rgba(26,115,232,.8);color:var(--blue);font-weight:700}
+.n-ach{border-color:rgba(163,113,247,.6);color:var(--purple);font-weight:700}
+.n-err{border-color:rgba(234,67,53,.5);color:var(--red)}
+.n-inf{border-color:var(--border);color:var(--text2)}
+.n-adm{border-color:var(--red);color:var(--red);font-weight:700}
+.n-pts{border-color:rgba(251,188,4,.5);color:var(--yellow)}
+@keyframes nin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes nout{from{opacity:1}to{opacity:0;transform:translateX(18px)}}
+
+/* Panel toggle */
+#ptoggle{position:fixed;left:252px;top:60px;z-index:400;width:20px;height:44px;background:var(--hud);border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text2);box-shadow:2px 0 6px var(--shadow);transition:left .28s,color .15s;backdrop-filter:blur(8px)}
+#ptoggle.off{left:0}
+#ptoggle:hover{color:var(--text)}
+
+/* Achievements btn + panel */
+#achbtn{position:fixed;right:8px;top:60px;z-index:400;background:var(--hud);border:1px solid var(--border);border-radius:9px;padding:7px 10px;color:var(--text);font-size:10px;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 2px 6px var(--shadow);display:flex;align-items:center;gap:4px;transition:all .2s}
+#achbtn:hover{border-color:var(--purple);color:var(--purple)}
+#achbadge{background:var(--red);color:#fff;border-radius:10px;padding:1px 5px;font-size:8px;font-weight:700}
+#achpanel{position:fixed;right:8px;top:60px;bottom:8px;width:270px;z-index:350;overflow-y:auto;transform:translateX(290px);transition:transform .28s;pointer-events:none}
+#achpanel.on{transform:translateX(0);pointer-events:all}
+.ach-card{background:var(--hud);border:1px solid var(--border);border-radius:var(--r);padding:12px;backdrop-filter:blur(12px);box-shadow:0 2px 8px var(--shadow)}
+.ach-list{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+.ai{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--surf2);border-radius:8px;border:1px solid var(--border);transition:all .15s}
+.ai.done{border-color:var(--yellow);background:rgba(251,188,4,.06)}
+.ai.lock{opacity:.4;filter:grayscale(.5)}
+.ai-ico{font-size:18px;flex-shrink:0}
+.ai-info{flex:1;min-width:0}
+.ai-name{font-size:11px;font-weight:700}
+.ai-desc{font-size:9px;color:var(--text2);line-height:1.3}
+.ai-chk{font-size:13px;flex-shrink:0}
+
+/* PAINT FAB */
+#fab{position:fixed;bottom:16px;right:8px;z-index:500;display:flex;align-items:center;gap:7px;background:var(--blue);color:#fff;border:none;border-radius:24px;padding:12px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(26,115,232,.5);transition:all .2s;cursor:pointer}
+#fab:hover{background:#1557b0;transform:translateY(-1px)}
+#fab:active{transform:scale(.97)}
+#fab.act{background:var(--red);box-shadow:0 4px 16px rgba(234,67,53,.5)}
+
+/* PIXEL CONFIRM PANEL */
+#confirm-panel{
+  position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:600;
+  background:var(--hud);border:1.5px solid var(--blue);border-radius:12px;
+  padding:10px 16px;display:none;align-items:center;gap:10px;
+  box-shadow:0 4px 20px var(--shadow);backdrop-filter:blur(12px);
+  font-size:12px;white-space:nowrap;
+}
+#confirm-color-box{width:20px;height:20px;border-radius:4px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+#confirm-info{color:var(--text2)}
+#confirm-info b{color:var(--text)}
+#confirm-yes{padding:6px 14px;background:var(--green);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;transition:opacity .2s}
+#confirm-yes:hover{opacity:.85}
+#confirm-no{padding:6px 12px;background:var(--surf2);border:1px solid var(--border);border-radius:7px;color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s}
+#confirm-no:hover{border-color:var(--red);color:var(--red)}
+
+/* Connection banner */
+#conn-banner{position:fixed;top:52px;left:0;right:0;z-index:900;background:var(--red);color:#fff;text-align:center;font-size:11px;padding:3px;display:none}
+
+/* ══════════════ MODALS ══════════════ */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:14px}
+.modal{background:var(--surf);border:1px solid var(--border2);border-radius:16px;padding:26px;max-width:400px;width:100%;box-shadow:0 8px 32px var(--shadow);animation:mpop .25s ease;max-height:90vh;overflow-y:auto}
+@keyframes mpop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.m-logo{font-size:28px;font-weight:700;display:flex;margin-bottom:4px}
+.m-sub{font-size:11px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+.m-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px}
+.m-card{background:var(--surf2);border:1px solid var(--border);border-radius:9px;padding:9px}
+.m-card-ico{font-size:17px;margin-bottom:3px}
+.m-card-ttl{font-size:11px;font-weight:700;color:var(--text)}
+.m-card-txt{font-size:9px;color:var(--text2);line-height:1.4;margin-top:1px}
+.m-inp{width:100%;padding:10px 13px;background:var(--surf2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13px;margin-bottom:9px;transition:border-color .2s}
+.m-inp:focus{border-color:var(--blue)}
+.m-btn{width:100%;padding:12px;border-radius:10px;background:var(--blue);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s}
+.m-btn:hover{background:#1557b0}
+.m-note{font-size:9px;color:var(--text3);text-align:center;margin-top:7px}
+.m-err{font-size:11px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center}
+.m-close{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;background:var(--surf2);border:1px solid var(--border);color:var(--text2);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+.m-close:hover{color:var(--text);border-color:var(--border2)}
+
+/* ══════════════ RESPONSIVE ══════════════ */
+@media(max-width:600px){
+  #topbar{gap:4px;padding:0 6px}
+  #lv-info{display:none}
+  #pts-bar-w{display:none}
+  #pts-max{display:none}
+  #mmap{display:none}
+  #lpanel{width:220px}
+  #lpanel.hide{transform:translateX(-240px)}
+  #ptoggle{left:236px}
+  #ptoggle.off{left:0}
+  #fab{padding:11px 13px}
+  #achpanel{width:250px}
+  #confirm-panel{left:8px;right:8px;transform:none;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div id="conn-banner">⚠️ Sin conexión — reconectando…</div>
+
+<!-- ══════ TOPBAR ══════ -->
+<div id="topbar">
+  <div id="logo"><span class="lf">F</span><span class="lp">P</span><span class="ll">l</span><span class="la">a</span><span class="lc">c</span><span class="le">e</span></div>
+  <div class="tbdiv"></div>
+
+  <div id="pts-pill">
+    <span id="pts-icon">🎯</span>
+    <span id="pts-val">50</span>
+    <div style="display:flex;flex-direction:column;gap:0">
+      <span id="pts-max">/ 50</span>
+      <div id="pts-bar-w"><div id="pts-bar"></div></div>
+    </div>
+  </div>
+
+  <div id="lv-pill" onclick="showProfile()">
+    <div id="lv-circle">1</div>
+    <div id="lv-info">
+      <span id="lv-name">Novato</span>
+      <span id="lv-xp">0/100 XP</span>
+      <div id="lv-xpbar"><div id="lv-xpfill"></div></div>
+    </div>
+  </div>
+
+  <div class="tbsp"></div>
+
+  <div id="player-info">
+    <span class="odot"></span>
+    <span id="onl-num">0</span>&nbsp;en línea
+    &nbsp;|&nbsp;
+    Jugador #<span id="pnum">?</span>
+  </div>
+  <div class="tbdiv"></div>
+  <button id="theme-btn" onclick="toggleTheme()">🌙</button>
+  <button id="user-btn"  onclick="showProfile()">?</button>
+</div>
+
+<!-- ══════ MAP ══════ -->
+<div id="map"
+  oncontextmenu="return false"
+  ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+  <canvas id="wc"></canvas>
+  <canvas id="cc"></canvas>
+  <img id="guide-ghost" alt="">
+  <div id="confirm-cursor"></div>
+</div>
+
+<!-- ══════ PIXEL CONFIRM PANEL ══════ -->
+<div id="confirm-panel">
+  <div id="confirm-color-box"></div>
+  <div id="confirm-info"><b id="ci-xy">(0,0)</b> — <span id="ci-color">#ffffff</span></div>
+  <button id="confirm-yes" onclick="confirmPaint()">✓ Pintar</button>
+  <button id="confirm-no"  onclick="cancelPaint()">✕</button>
+</div>
+
+<!-- ══════ PANEL TOGGLE ══════ -->
+<button id="ptoggle" onclick="togglePanel()">◀</button>
+
+<!-- ══════ LEFT PANEL ══════ -->
+<div id="lpanel">
+
+  <!-- COLORS -->
+  <div class="lpc">
+    <div class="lpt">🎨 Color</div>
+    <div id="pal-grid"></div>
+    <div id="cust-row">
+      <input type="color" id="cust-inp" value="#ea4335">
+      <button id="cust-btn" onclick="applyCust()">Usar color</button>
+    </div>
+    <div id="col-prev"></div>
+  </div>
+
+  <!-- BRUSH -->
+  <div class="lpc">
+    <div class="lpt">✏️ Pincel — 1 punto = 1 px</div>
+    <div id="br-row">
+      <button class="br on" onclick="setBrush(1,this)"><span class="bdot" style="width:5px;height:5px"></span>1px</button>
+      <button class="br"    onclick="setBrush(3,this)"><span class="bdot" style="width:9px;height:9px"></span>3px</button>
+      <button class="br"    onclick="setBrush(5,this)"><span class="bdot" style="width:13px;height:13px"></span>5px</button>
+      <button class="br"    onclick="setBrush(9,this)"><span class="bdot" style="width:16px;height:16px"></span>9px</button>
+    </div>
+  </div>
+
+  <!-- TOOLS -->
+  <div class="lpc">
+    <div class="lpt">🔧 Herramienta</div>
+    <div id="tool-grid">
+      <button class="to on" id="t-pixel"     onclick="setTool('pixel',this)"><span>✏️</span>Pixel</button>
+      <button class="to"    id="t-pick"      onclick="setTool('pick',this)"><span>💉</span>Cuentagotas</button>
+      <button class="to"    id="t-fill"      onclick="setTool('fill',this)"><span>🪣</span>Relleno</button>
+      <button class="to"    id="t-line"      onclick="setTool('line',this)"><span>📏</span>Línea recta</button>
+      <button class="to"    id="t-erase-own" onclick="setTool('erase-own',this)"><span>🧹</span>Borrar mis px (sin costo)</button>
+      <button class="to"    id="t-transp"    onclick="setTool('transp',this)" style="grid-column:1/-1"><span>👻</span>Transparente — borra de otros (cuesta puntos)</button>
+    </div>
+  </div>
+
+  <!-- IMAGE GUIDE -->
+  <div class="lpc">
+    <div class="lpt">🖼️ Guía de Imagen</div>
+    <div id="dz">
+      <input type="file" id="dz-inp" accept="image/*" onchange="loadGuide(event)">
+      <div style="font-size:20px;margin-bottom:3px">📁</div>
+      <div id="dz-txt">Sube imagen como guía<br>de colores y posición</div>
+    </div>
+    <div id="guide-panel">
+      <canvas id="guide-canvas"></canvas>
+      <div id="guide-info"></div>
+      <div id="guide-pal"></div>
+      <div id="guide-controls">
+        <div class="gctrl">Tamaño <span id="gsz-v">32</span>px</div>
+        <input type="range" id="gsz-r" min="4" max="200" value="32" oninput="updGSz()">
+        <div class="gctrl">Opacidad <span id="gop-v">70</span>%</div>
+        <input type="range" id="gop-r" min="10" max="100" value="70" oninput="updGOp()">
+
+        <div class="lpt" style="margin-top:4px">📍 Posición en el mapa</div>
+        <div id="coord-row">
+          <input class="coord-inp" id="gx-inp" type="number" placeholder="X" min="0">
+          <input class="coord-inp" id="gy-inp" type="number" placeholder="Y" min="0">
+          <button id="go-coords-btn" onclick="jumpToCoords()">Ir →</button>
+        </div>
+        <button id="place-guide-btn" onclick="placeGuideAtCoords()">📌 Colocar guía aquí</button>
+        <button id="guide-clear" onclick="clearGuide()">✕ Quitar imagen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="lpc">
+    <div class="lpt">🏆 Top Pintores</div>
+    <div id="lb"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="lpc" id="admin-card">
+    <div class="lpt" style="color:var(--red)">👑 Panel Admin</div>
+    <div id="admin-panel" style="display:flex;flex-direction:column;gap:4px">
+      <button class="adm-btn" onclick="adminClear()">🗑️ Limpiar mundo</button>
+      <input class="adm-inp" id="ban-inp" placeholder="Nombre a banear">
+      <button class="adm-btn" onclick="adminBan()">🔨 Banear usuario</button>
+      <input class="adm-inp" id="pts-user-inp" placeholder="Usuario">
+      <input class="adm-inp" id="pts-val-inp" type="number" placeholder="Puntos a dar">
+      <button class="adm-btn" style="border-color:var(--border);color:var(--text)" onclick="adminSetPts()">🎯 Dar puntos</button>
+    </div>
+  </div>
+
+  <!-- SHORTCUTS -->
+  <div class="lpc">
+    <div class="lpt">⌨️ Atajos</div>
+    <div id="kbd">
+      <div class="kr"><span>Pixel</span><kbd>P</kbd></div>
+      <div class="kr"><span>Pick</span><kbd>I</kbd></div>
+      <div class="kr"><span>Fill</span><kbd>F</kbd></div>
+      <div class="kr"><span>Línea</span><kbd>L</kbd></div>
+      <div class="kr"><span>Pintar</span><kbd>B</kbd></div>
+      <div class="kr"><span>Pan</span><kbd>Space</kbd></div>
+      <div class="kr"><span>Confirmar</span><kbd>Enter</kbd></div>
+      <div class="kr"><span>Cancelar</span><kbd>Esc</kbd></div>
+      <div class="kr"><span>Zoom</span><kbd>Scroll</kbd></div>
+      <div class="kr"><span>Pick (click)</span><kbd>Alt</kbd></div>
+    </div>
+  </div>
+
+</div><!-- /lpanel -->
+
+<!-- ══════ HUDs ══════ -->
+<div id="coords-hud">X: <b id="hx">0</b> &nbsp; Y: <b id="hy">0</b></div>
+
+<div id="zctrl">
+  <button class="zbtn" onclick="doZoom(1.25)">+</button>
+  <div id="zpct">100%</div>
+  <button class="zbtn" onclick="doZoom(0.8)">−</button>
+  <button class="zbtn" onclick="resetView()" style="font-size:11px">⊡</button>
+</div>
+
+<div id="mmap">
+  <canvas id="mmcanvas" width="100" height="56"></canvas>
+  <div id="mmvp"></div>
+</div>
+
+<div id="pxtip">
+  <div class="to-own" id="tip-own"></div>
+  <div class="to-xy"  id="tip-xy"></div>
+</div>
+
+<div id="notifs"></div>
+
+<button id="achbtn" onclick="toggleAch()">🏅 Logros <span id="achbadge">0</span></button>
+<div id="achpanel">
+  <div class="ach-card">
+    <div class="lpt" style="font-size:12px;margin-bottom:2px">🏅 Logros</div>
+    <div class="ach-list" id="ach-list"></div>
+  </div>
+</div>
+
+<button id="fab" onclick="togglePaint()"><span id="fab-ico">🖌️</span><span id="fab-txt">Pintar</span></button>
+
+<!-- ══════ WELCOME MODAL ══════ -->
+<div class="modal-bg" id="welcome-modal">
+  <div class="modal">
+    <div class="m-logo"><span class="lf">F</span><span class="lp">P</span><span class="ll">l</span><span class="la">a</span><span class="lc">c</span><span class="le">e</span></div>
+    <div class="m-sub">El mapa del mundo que puedes pintar.<br>Cada punto = 1 píxel. Sin reglas. En tiempo real.</div>
+    <div class="m-grid">
+      <div class="m-card"><div class="m-card-ico">🎯</div><div class="m-card-ttl">Confirma</div><div class="m-card-txt">Cada píxel se confirma uno a uno antes de pintarse.</div></div>
+      <div class="m-card"><div class="m-card-ico">⏱️</div><div class="m-card-ttl">+1 cada 10s</div><div class="m-card-txt">Ganas 1 punto cada 10 segundos. Más nivel = más puntos máximos.</div></div>
+      <div class="m-card"><div class="m-card-ico">🖼️</div><div class="m-card-ttl">Guía</div><div class="m-card-txt">Sube una imagen como guía. Ponle coordenadas y aparece en el mapa.</div></div>
+      <div class="m-card"><div class="m-card-ico">👻</div><div class="m-card-ttl">Transparente</div><div class="m-card-txt">Borra píxeles de otros con el color transparente (cuesta puntos).</div></div>
+    </div>
+    <div class="m-err" id="join-err"></div>
+    <input class="m-inp" id="name-inp" placeholder="Tu nombre de usuario" maxlength="24">
+    <button class="m-btn" onclick="enterWorld()">🌍 ENTRAR AL MUNDO</button>
+    <div class="m-note">Sin reglas · Pinta con libertad · Nombre único por jugador</div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-bg" id="prof-modal" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal" style="position:relative">
+    <button class="m-close" onclick="document.getElementById('prof-modal').style.display='none'">✕</button>
+    <div class="m-logo" id="pm-logo" style="font-size:18px;margin-bottom:8px"></div>
+    <div id="pm-body" style="font-size:12px;color:var(--text2);line-height:2.1"></div>
+    <button class="m-btn" style="margin-top:14px" onclick="document.getElementById('prof-modal').style.display='none'">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONSTANTS
+════════════════════════════════════════ */
+const WS_URL = location.protocol === 'https:' ? `wss://${location.host}` : `ws://${location.host}`;
+
+const PALETTE_COLORS = [
+  // Transparent special (index 0)
+  'transparent',
+  '#ea4335','#ff6d00','#fdd835','#43a047','#00897b','#039be5',
+  '#3949ab','#8e24aa','#e91e63','#ff8a65','#a5d6a7','#80cbc4',
+  '#81d4fa','#ce93d8','#ffffff','#e0e0e0','#bdbdbd','#9e9e9e',
+  '#757575','#424242','#000000','#bf360c','#e65100','#f57f17',
+  '#1b5e20','#004d40','#01579b','#1a237e','#4a148c','#880e4f',
+  '#ff5252','#ffab40','#69f0ae','#40c4ff','#ea80fc','#ff4081',
+  '#a7ffeb','#8d6e63','#546e7a','#37474f',
+];
+
+const ACHIEVEMENTS = [
+  {id:'first',   ico:'🖌️', name:'Primer píxel',     desc:'Pinta tu primer píxel'},
+  {id:'p10',     ico:'🎨', name:'10 píxeles',        desc:'Pinta 10 píxeles'},
+  {id:'p100',    ico:'💯', name:'Centenario',         desc:'Pinta 100 píxeles'},
+  {id:'p1k',     ico:'🏛️', name:'Millar',             desc:'1,000 píxeles pintados'},
+  {id:'p10k',    ico:'🌟', name:'10K',                desc:'10,000 píxeles pintados'},
+  {id:'p100k',   ico:'👑', name:'100K',               desc:'100,000 píxeles pintados'},
+  {id:'lv5',     ico:'⭐', name:'Nivel 5',            desc:'Alcanza nivel 5'},
+  {id:'lv10',    ico:'🌠', name:'Nivel 10',           desc:'Alcanza nivel 10'},
+  {id:'lv25',    ico:'💫', name:'Nivel 25',           desc:'Alcanza nivel 25'},
+  {id:'lv50',    ico:'🌌', name:'Nivel 50',           desc:'Alcanza nivel 50'},
+  {id:'lv100',   ico:'♾️', name:'Nivel 100',          desc:'Alcanza el nivel 100'},
+  {id:'guide',   ico:'📸', name:'Artista con guía',   desc:'Usa la guía de imagen'},
+  {id:'transp',  ico:'👻', name:'El Borrador',        desc:'Usa el color transparente'},
+  {id:'fill',    ico:'🪣', name:'Relleno total',      desc:'Usa la herramienta relleno'},
+  {id:'line',    ico:'📏', name:'Trazador',           desc:'Dibuja una línea recta'},
+  {id:'dark',    ico:'🌙', name:'Noctámbulo',         desc:'Usa el tema oscuro'},
+  {id:'light',   ico:'☀️', name:'Madrugador',         desc:'Usa el tema claro'},
+  {id:'first1k', ico:'🏆', name:'Pionero',            desc:'Fuiste uno de los primeros 1000 jugadores'},
+  {id:'colors',  ico:'🌈', name:'Arcoíris',           desc:'Usa 15 colores diferentes'},
+  {id:'admin',   ico:'👑', name:'El Creador',         desc:'Eres el administrador de FPlace'},
+];
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+let WW = 1000, WH = 500;
+let scale = 2, ox = 0, oy = 0;
+let panning = false, pmx = 0, pmy = 0, spaceDown = false;
+let drawing = false, paintMode = false;
+let color = '#ea4335', isTransparent = false;
+let brush = 1, tool = 'pixel';
+let lineStart = null, isDark = true;
+let panelOpen = true, achOpen = false;
+
+let myToken = localStorage.getItem('fp_token') || null;
+let myName = 'Anon', myPlayerNum = 0, myLevel = 1, myXP = 0;
+let myPts = 50, myMaxPts = 50, myTotalPx = 0, isAdmin = false;
+
+let worldColors = [], pixelOwner = [], pixelTime = [];
+const usedColors = new Set(), earnedAch = new Set();
+const achStats = { px:0, lv:1, guide:0, transp:0, fill:0, line:0, dark:true, light:false, colors:0 };
+
+// Pending pixel confirm
+let pendingPixel = null; // {x, y, color, transparent, pixels:[]}
+
+// Guide image
+let guideImg = null, guideSize = 32, guideOpacity = 0.7;
+let guidePosX = 0, guidePosY = 0, guideVisible = false;
+
+let ws = null;
+
+/* ════════════════════════════════════════
+   CANVAS
+════════════════════════════════════════ */
+const wc   = document.getElementById('wc');
+const wctx = wc.getContext('2d');
+const cc   = document.getElementById('cc');
+const cctx = cc.getContext('2d');
+const map  = document.getElementById('map');
+const mmC  = document.getElementById('mmcanvas');
+const mmx  = mmC.getContext('2d');
+
+function resize() {
+  const r = map.getBoundingClientRect();
+  wc.width = cc.width = r.width;
+  wc.height = cc.height = r.height;
+  drawWorld(); drawMM();
+}
+
+/* ════════════════════════════════════════
+   WEBSOCKET
+════════════════════════════════════════ */
+function connect() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    document.getElementById('conn-banner').style.display = 'none';
+    ws.send(JSON.stringify({ type:'join', token: myToken, name: myName }));
+  };
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+  ws.onclose = () => {
+    document.getElementById('conn-banner').style.display = 'block';
+    setTimeout(connect, 3000);
+  };
+  ws.onerror = () => ws.close();
+}
+function send(d) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(d)); }
+
+function handleMsg(msg) {
+  switch (msg.type) {
+    case 'init': {
+      myToken     = msg.token;
+      myName      = msg.user.name;
+      myPlayerNum = msg.user.playerNum;
+      myLevel     = msg.user.level;
+      myXP        = msg.user.xp;
+      myPts       = msg.user.points;
+      myMaxPts    = msg.user.maxPts;
+      myTotalPx   = msg.user.totalPx;
+      isAdmin     = msg.user.isAdmin;
+      WW = msg.world.w; WH = msg.world.h;
+      worldColors = msg.world.colors;
+      pixelOwner  = new Array(WW * WH).fill(null);
+      pixelTime   = new Array(WW * WH).fill(null);
+      localStorage.setItem('fp_token', myToken);
+      document.getElementById('onl-num').textContent = msg.online;
+      document.getElementById('pnum').textContent    = myPlayerNum;
+      document.getElementById('user-btn').textContent = myName[0].toUpperCase();
+      achStats.px = myTotalPx; achStats.lv = myLevel;
+      if (isAdmin) {
+        document.getElementById('admin-card').style.display = 'block';
+        notify('👑 Bienvenido Admin — pintura infinita activa','n-adm');
+        achStats.admin = true;
+      }
+      if (myPlayerNum <= 1000) achStats.first1k = true;
+      buildLB(msg.leaderboard);
+      updUI(); resize(); resetView(); checkAch();
+      // Regen timer display
+      if (!isAdmin) startRegenCountdown();
+      break;
+    }
+    case 'joinError': {
+      document.getElementById('join-err').textContent = msg.msg;
+      break;
+    }
+    case 'pixels': {
+      msg.pixels.forEach(({ x, y, color: c, owner }) => {
+        if (x < 0 || x >= WW || y < 0 || y >= WH) return;
+        worldColors[y * WW + x] = c;
+        pixelOwner [y * WW + x] = owner;
+        pixelTime  [y * WW + x] = Date.now();
+      });
+      drawWorld(); drawMM();
+      break;
+    }
+    case 'paintAck': {
+      myPts     = msg.points;
+      myMaxPts  = msg.maxPts;
+      myXP      = msg.xp;
+      myLevel   = msg.level;
+      myTotalPx = msg.totalPx;
+      achStats.px = myTotalPx; achStats.lv = myLevel;
+      updUI(); checkAch();
+      break;
+    }
+    case 'levelUp': {
+      myLevel  = msg.level;
+      myMaxPts = msg.maxPts;
+      achStats.lv = myLevel;
+      notify(`🎉 ¡NIVEL ${myLevel}! Máx puntos: ${myMaxPts}`,'n-lvl');
+      checkAch(); updUI();
+      break;
+    }
+    case 'pointsUpdate': {
+      if (!isAdmin) { myPts = Math.min(msg.points, msg.maxPts); myMaxPts = msg.maxPts; }
+      updUI();
+      break;
+    }
+    case 'online': {
+      document.getElementById('onl-num').textContent = msg.count;
+      break;
+    }
+    case 'leaderboard': buildLB(msg.data); break;
+    case 'worldReset': {
+      worldColors = msg.colors;
+      drawWorld(); drawMM();
+      notify('🌍 Mundo reseteado por el admin','n-adm');
+      break;
+    }
+    case 'banned': { alert(`Fuiste baneado: ${msg.reason}`); ws.close(); break; }
+    case 'error':  notify(`⚠️ ${msg.msg}`,'n-err'); break;
+  }
+}
+
+/* ════════════════════════════════════════
+   REGEN COUNTDOWN
+════════════════════════════════════════ */
+function startRegenCountdown() {
+  let secs = 10;
+  const icon = document.getElementById('pts-icon');
+  setInterval(() => {
+    secs--;
+    if (secs <= 0) { secs = 10; icon.textContent = '🎯'; }
+    else if (secs <= 3) icon.textContent = '⏳';
+    else icon.textContent = '🎯';
+  }, 1000);
+}
+
+/* ════════════════════════════════════════
+   DRAW WORLD
+════════════════════════════════════════ */
+function drawWorld() {
+  if (!worldColors.length) return;
+  const cs = 3 * scale;
+  wctx.clearRect(0, 0, wc.width, wc.height);
+  const x0 = Math.max(0, Math.floor(-ox/cs));
+  const y0 = Math.max(0, Math.floor(-oy/cs));
+  const x1 = Math.min(WW, Math.ceil((wc.width-ox)/cs)+1);
+  const y1 = Math.min(WH, Math.ceil((wc.height-oy)/cs)+1);
+  for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) {
+    const c = worldColors[y * WW + x];
+    const rx = Math.round(ox + x*cs), ry = Math.round(oy + y*cs);
+    const rw = Math.ceil(cs)+1, rh = Math.ceil(cs)+1;
+    if (!c || c === '#00000000') {
+      // Transparent — checkerboard
+      wctx.fillStyle = (x+y)%2===0 ? '#444' : '#333';
+    } else {
+      wctx.fillStyle = c;
+    }
+    wctx.fillRect(rx, ry, rw, rh);
+  }
+  if (scale > 5) {
+    wctx.strokeStyle = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+    wctx.lineWidth = 0.5;
+    for (let x=x0;x<=x1;x++){wctx.beginPath();wctx.moveTo(ox+x*cs,oy+y0*cs);wctx.lineTo(ox+x*cs,oy+y1*cs);wctx.stroke();}
+    for (let y=y0;y<=y1;y++){wctx.beginPath();wctx.moveTo(ox+x0*cs,oy+y*cs);wctx.lineTo(ox+x1*cs,oy+y*cs);wctx.stroke();}
+  }
+  updMMVP();
+}
+
+function drawMM() {
+  if (!worldColors.length) return;
+  mmx.clearRect(0,0,100,56);
+  const sx=100/WW, sy=56/WH;
+  for (let x=0;x<WW;x+=2) for (let y=0;y<WH;y+=2) {
+    const c=worldColors[y*WW+x];
+    mmx.fillStyle=(!c||c==='#00000000')?'#333':c;
+    mmx.fillRect(x*sx,y*sy,sx*2+1,sy*2+1);
+  }
+}
+
+function updMMVP() {
+  const cs=3*scale;
+  const mv=document.getElementById('mmvp');
+  mv.style.left  = Math.max(0,Math.round(-ox/cs*(100/WW)))+'px';
+  mv.style.top   = Math.max(0,Math.round(-oy/cs*(56/WH)))+'px';
+  mv.style.width  = Math.max(3,Math.min(100,Math.round((wc.width/cs)*(100/WW))))+'px';
+  mv.style.height = Math.max(3,Math.min(56, Math.round((wc.height/cs)*(56/WH))))+'px';
+}
+
+/* ════════════════════════════════════════
+   CURSOR
+════════════════════════════════════════ */
+function drawCursor(wx, wy) {
+  cctx.clearRect(0,0,cc.width,cc.height);
+  if (!paintMode) return;
+  const cs = 3*scale;
+  const half = Math.floor(brush/2);
+  const bx = Math.round(ox+wx*cs)-half*cs;
+  const by = Math.round(oy+wy*cs)-half*cs;
+  const bw = brush*cs;
+  if (isTransparent || tool==='transp') {
+    cctx.fillStyle='rgba(255,255,255,0.1)';
+    cctx.setLineDash([4,4]);
+  } else {
+    cctx.fillStyle = color+'44';
+    cctx.setLineDash([]);
+  }
+  cctx.fillRect(bx,by,bw,bw);
+  cctx.strokeStyle='rgba(255,255,255,0.85)'; cctx.lineWidth=1.5;
+  cctx.strokeRect(bx+0.5,by+0.5,bw-1,bw-1);
+  cctx.setLineDash([]);
+  if (tool==='line'&&lineStart) {
+    cctx.strokeStyle=color; cctx.lineWidth=Math.max(1,cs*0.4);
+    cctx.beginPath();
+    cctx.moveTo(Math.round(ox+lineStart.x*cs+cs/2),Math.round(oy+lineStart.y*cs+cs/2));
+    cctx.lineTo(Math.round(ox+wx*cs+cs/2),Math.round(oy+wy*cs+cs/2));
+    cctx.stroke();
+  }
+}
+
+/* ════════════════════════════════════════
+   PIXEL CONFIRM SYSTEM
+════════════════════════════════════════ */
+function showConfirm(wx, wy) {
+  if (!paintMode) { notify('Activa el modo pintura con 🖌️','n-inf'); return; }
+  if (!ws || ws.readyState!==1) { notify('Sin conexión','n-err'); return; }
+  if (!isAdmin && myPts<=0 && !(tool==='erase-own')) { notify('Sin puntos — espera la recarga (+1 cada 10s)','n-err'); return; }
+  if (wx<0||wx>=WW||wy<0||wy>=WH) return;
+
+  const isTransp = tool==='transp';
+  const isEraseOwn = tool==='erase-own';
+  const paintColor = isTransp ? '#00000000' : (isEraseOwn ? null : color);
+
+  // erase-own: check it's our pixel
+  if (isEraseOwn) {
+    if (pixelOwner[wy*WW+wx] !== myName) {
+      notify('Solo puedes borrar tus propios píxeles con 🧹','n-err'); return;
+    }
+  }
+
+  pendingPixel = { x: wx, y: wy, color: paintColor, transparent: isTransp, eraseOwn: isEraseOwn };
+
+  // Show confirm panel
+  const panel = document.getElementById('confirm-panel');
+  const box   = document.getElementById('confirm-color-box');
+  const xy    = document.getElementById('ci-xy');
+  const clabel= document.getElementById('ci-color');
+
+  if (isTransp) {
+    box.style.background='linear-gradient(45deg,#aaa 25%,transparent 25%,transparent 75%,#aaa 75%),linear-gradient(45deg,#aaa 25%,transparent 25%,transparent 75%,#aaa 75%)';
+    box.style.backgroundSize='8px 8px';
+    box.style.backgroundPosition='0 0, 4px 4px';
+    clabel.textContent='Transparente';
+  } else if (isEraseOwn) {
+    box.style.background='var(--surf3)';
+    box.style.backgroundImage='none';
+    clabel.textContent='Borrar (tuyo)';
+  } else {
+    box.style.background=color;
+    box.style.backgroundImage='none';
+    clabel.textContent=color;
+  }
+  xy.textContent=`(${wx}, ${wy})`;
+  panel.style.display='flex';
+
+  // Move confirm cursor on map
+  const cs=3*scale;
+  const cur=document.getElementById('confirm-cursor');
+  cur.style.display='block';
+  cur.style.left=Math.round(ox+wx*cs)+'px';
+  cur.style.top =Math.round(oy+wy*cs)+'px';
+  cur.style.width=Math.ceil(cs)+'px';
+  cur.style.height=Math.ceil(cs)+'px';
+  cur.style.borderColor=isTransp?'#fff':isEraseOwn?'var(--teal)':color;
+}
+
+function confirmPaint() {
+  if (!pendingPixel) return;
+  const { x, y, color: c, transparent, eraseOwn } = pendingPixel;
+
+  if (eraseOwn) {
+    // Erase own pixel — no points cost, just paint with base map color locally
+    const baseColor = '#1a1a2e';
+    worldColors[y*WW+x] = baseColor;
+    pixelOwner [y*WW+x] = null;
+    // Send as paint with base color to server
+    send({ type:'paint', pixels:[{ x, y, color: baseColor, transparent: false }] });
+  } else {
+    if (!isAdmin && myPts <= 0) { notify('Sin puntos','n-err'); cancelPaint(); return; }
+    // Apply optimistic
+    worldColors[y*WW+x] = transparent ? '#00000000' : c;
+    pixelOwner [y*WW+x] = transparent ? null : myName;
+    pixelTime  [y*WW+x] = Date.now();
+    send({ type:'paint', pixels:[{ x, y, color: c, transparent }] });
+    if (!isAdmin) { myPts = Math.max(0, myPts-1); updUI(); }
+    usedColors.add(c||'transp'); achStats.colors = usedColors.size;
+    if (transparent) achStats.transp++;
+    achStats.px++;
+    checkAch();
+  }
+
+  drawWorld();
+  cancelPaint();
+}
+
+function cancelPaint() {
+  pendingPixel = null;
+  document.getElementById('confirm-panel').style.display='none';
+  document.getElementById('confirm-cursor').style.display='none';
+}
+
+/* ════════════════════════════════════════
+   FLOOD FILL (still confirm-based, single action)
+════════════════════════════════════════ */
+function doFill(wx, wy) {
+  if (!paintMode) return;
+  if (!isAdmin && myPts <= 0) { notify('Sin puntos','n-err'); return; }
+  if (wx<0||wx>=WW||wy<0||wy>=WH) return;
+  const target = worldColors[wy*WW+wx];
+  if (target === color) return;
+  const stack=[[wx,wy]], vis=new Set();
+  const pixels=[];
+  const limit = isAdmin ? 2000 : myPts;
+  while (stack.length && pixels.length < limit) {
+    const [x,y]=stack.pop(); const k=y*WW+x;
+    if (x<0||x>=WW||y<0||y>=WH||vis.has(k)) continue;
+    if (worldColors[k]!==target) continue;
+    vis.add(k); pixels.push({x,y,color,transparent:false});
+    worldColors[k]=color; pixelOwner[k]=myName;
+    stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+  if (!pixels.length) return;
+  send({type:'paint',pixels});
+  if (!isAdmin) { myPts=Math.max(0,myPts-pixels.length); updUI(); }
+  achStats.fill++; achStats.px+=pixels.length;
+  drawWorld(); checkAch();
+  notify(`🪣 Relleno: ${pixels.length.toLocaleString()} px pintados`,'n-pts');
+}
+
+function doLine(x0,y0,x1,y1) {
+  const pts=bres(x0,y0,x1,y1);
+  const limit=isAdmin?5000:myPts;
+  const pixels=[];
+  pts.slice(0,limit).forEach(([x,y])=>{
+    if(x<0||x>=WW||y<0||y>=WH) return;
+    pixels.push({x,y,color,transparent:false});
+    worldColors[y*WW+x]=color; pixelOwner[y*WW+x]=myName;
+  });
+  if (!pixels.length) return;
+  send({type:'paint',pixels});
+  if (!isAdmin) { myPts=Math.max(0,myPts-pixels.length); updUI(); }
+  achStats.line++; achStats.px+=pixels.length;
+  drawWorld(); checkAch();
+}
+
+/* ════════════════════════════════════════
+   CANVAS EVENTS
+════════════════════════════════════════ */
+function s2w(sx,sy) {
+  const r=wc.getBoundingClientRect(), cs=3*scale;
+  return { x:Math.floor((sx-r.left-ox)/cs), y:Math.floor((sy-r.top-oy)/cs) };
+}
+
+map.addEventListener('mousedown', e => {
+  if (e.button===1||(e.button===0&&spaceDown)){panning=true;pmx=e.clientX;pmy=e.clientY;map.style.cursor='grabbing';return;}
+  if (e.button===2){const{x,y}=s2w(e.clientX,e.clientY);if(x>=0&&x<WW&&y>=0&&y<WH){setColor(worldColors[y*WW+x]||color);}return;}
+  if (e.button===0&&e.altKey){const{x,y}=s2w(e.clientX,e.clientY);if(x>=0&&x<WW&&y>=0&&y<WH)setColor(worldColors[y*WW+x]||color);return;}
+  if (e.button===0) {
+    if (!paintMode){notify('Activa el modo pintura con el botón 🖌️','n-inf');return;}
+    const {x,y}=s2w(e.clientX,e.clientY);
+    if (tool==='fill'){doFill(x,y);return;}
+    if (tool==='pick'){if(x>=0&&x<WW&&y>=0&&y<WH)setColor(worldColors[y*WW+x]||color);return;}
+    if (tool==='line'){
+      if (!lineStart){lineStart={x,y}; notify(`Línea desde (${x},${y}) — haz clic en el punto final`,'n-inf');}
+      else{doLine(lineStart.x,lineStart.y,x,y);lineStart=null;}
+      return;
+    }
+    showConfirm(x,y);
+  }
+});
+
+map.addEventListener('mousemove', e => {
+  const {x,y}=s2w(e.clientX,e.clientY);
+  document.getElementById('hx').textContent=x;
+  document.getElementById('hy').textContent=y;
+  if (paintMode) drawCursor(x,y);
+  if (panning){
+    ox+=e.clientX-pmx; oy+=e.clientY-pmy;
+    pmx=e.clientX; pmy=e.clientY;
+    drawWorld(); updGuideGhost(); return;
+  }
+  // tooltip
+  const tt=document.getElementById('pxtip');
+  if (x>=0&&x<WW&&y>=0&&y<WH&&pixelOwner[y*WW+x]){
+    tt.style.left=(e.clientX+14)+'px'; tt.style.top=(e.clientY-46)+'px';
+    document.getElementById('tip-own').textContent='🖌 '+pixelOwner[y*WW+x];
+    document.getElementById('tip-xy').textContent=`(${x}, ${y})`;
+    tt.style.display='block';
+  } else tt.style.display='none';
+});
+
+map.addEventListener('mouseup',   ()=>{panning=false;map.style.cursor=paintMode?'crosshair':'default';});
+map.addEventListener('mouseleave',()=>{panning=false;cctx.clearRect(0,0,cc.width,cc.height);document.getElementById('pxtip').style.display='none';});
+map.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f=e.deltaY<0?1.15:0.87;
+  const r=wc.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const old=scale;
+  scale=Math.max(0.1,Math.min(80,scale*f));
+  ox=mx-(mx-ox)*(scale/old); oy=my-(my-oy)*(scale/old);
+  document.getElementById('zpct').textContent=Math.round(scale/2*100)+'%';
+  if(scale>=70){achStats.maxZoom=true;checkAch();}
+  drawWorld(); updGuideGhost();
+},{passive:false});
+
+// Touch
+let td={}, lastDist2=0;
+map.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(e.touches.length===1){
+    const t=e.touches[0];
+    td={x:t.clientX,y:t.clientY};
+    if(paintMode&&!spaceDown){
+      const{x,y}=s2w(t.clientX,t.clientY);
+      if(tool==='fill'){doFill(x,y);return;}
+      if(tool==='pick'){if(x>=0&&x<WW&&y>=0&&y<WH)setColor(worldColors[y*WW+x]||color);return;}
+      showConfirm(x,y);
+    } else {panning=true;pmx=t.clientX;pmy=t.clientY;}
+  }
+  if(e.touches.length===2){
+    panning=false;
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    lastDist2=Math.sqrt(dx*dx+dy*dy);
+  }
+},{passive:false});
+map.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&panning){
+    const t=e.touches[0];
+    ox+=t.clientX-pmx; oy+=t.clientY-pmy;
+    pmx=t.clientX; pmy=t.clientY;
+    drawWorld(); updGuideGhost();
+  }
+  if(e.touches.length===2){
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    const f=dist/lastDist2;
+    const mx=(e.touches[0].clientX+e.touches[1].clientX)/2;
+    const my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+    const r=wc.getBoundingClientRect();
+    const old=scale;
+    scale=Math.max(0.1,Math.min(80,scale*f));
+    ox=(mx-r.left)-((mx-r.left)-ox)*(scale/old);
+    oy=(my-r.top) -((my-r.top) -oy)*(scale/old);
+    lastDist2=dist;
+    document.getElementById('zpct').textContent=Math.round(scale/2*100)+'%';
+    drawWorld(); updGuideGhost();
+  }
+},{passive:false});
+map.addEventListener('touchend',()=>{panning=false;});
+
+/* ════════════════════════════════════════
+   ZOOM
+════════════════════════════════════════ */
+function doZoom(f){
+  const r=wc.getBoundingClientRect();
+  const mx=r.width/2, my=r.height/2, old=scale;
+  scale=Math.max(0.1,Math.min(80,scale*f));
+  ox=mx-(mx-ox)*(scale/old); oy=my-(my-oy)*(scale/old);
+  document.getElementById('zpct').textContent=Math.round(scale/2*100)+'%';
+  drawWorld(); updGuideGhost();
+}
+function resetView(){
+  const r=map.getBoundingClientRect();
+  scale=1.5;
+  ox=(r.width -WW*3*scale)/2;
+  oy=(r.height-WH*3*scale)/2;
+  document.getElementById('zpct').textContent=Math.round(scale/2*100)+'%';
+  drawWorld(); updGuideGhost();
+}
+
+function jumpToCoords(){
+  const gx=parseInt(document.getElementById('gx-inp').value)||0;
+  const gy=parseInt(document.getElementById('gy-inp').value)||0;
+  const r=map.getBoundingClientRect();
+  const cs=3*scale;
+  ox=r.width/2 -gx*cs;
+  oy=r.height/2-gy*cs;
+  drawWorld(); updGuideGhost();
+  notify(`📍 Navegando a (${gx}, ${gy})`,'n-inf');
+}
+
+/* ════════════════════════════════════════
+   PAINT MODE
+════════════════════════════════════════ */
+function togglePaint(){
+  paintMode=!paintMode;
+  const fab=document.getElementById('fab');
+  const txt=document.getElementById('fab-txt');
+  if(paintMode){fab.classList.add('act');txt.textContent='Dejar de pintar';map.style.cursor='crosshair';notify('🎨 Modo pintura ON — haz clic en un pixel para confirmar','n-ok');}
+  else{fab.classList.remove('act');txt.textContent='Pintar';map.style.cursor='default';cctx.clearRect(0,0,cc.width,cc.height);cancelPaint();}
+}
+
+/* ════════════════════════════════════════
+   COLOR + TOOLS
+════════════════════════════════════════ */
+function buildPalette(){
+  const g=document.getElementById('pal-grid'); g.innerHTML='';
+  PALETTE_COLORS.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='sw'+(c==='transparent'?' transp':'');
+    if(c!=='transparent') d.style.background=c;
+    d.title=c==='transparent'?'Transparente (borra todo)':c;
+    d.onclick=()=>c==='transparent'?setTransparent():setColor(c);
+    g.appendChild(d);
+  });
+  setColor(color);
+}
+
+function setColor(c){
+  if(!c||c==='#00000000'){setTransparent();return;}
+  isTransparent=false; color=c;
+  document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',!s.classList.contains('transp')&&norm(s.style.background)===c.toLowerCase()));
+  document.querySelectorAll('.sw.transp').forEach(s=>s.classList.remove('on'));
+  const ap=document.getElementById('col-prev');
+  ap.style.background=c; ap.textContent=c.toUpperCase();
+  ap.style.color=lum(c)>.45?'#111':'#fff';
+  if(tool==='transp'||tool==='erase-own') setTool('pixel',document.getElementById('t-pixel'));
+}
+
+function setTransparent(){
+  isTransparent=true; color='transparent';
+  document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));
+  document.querySelector('.sw.transp')?.classList.add('on');
+  const ap=document.getElementById('col-prev');
+  ap.style.background='linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%),linear-gradient(45deg,#888 25%,transparent 25%,transparent 75%,#888 75%)';
+  ap.style.backgroundSize='8px 8px'; ap.style.backgroundPosition='0 0,4px 4px';
+  ap.textContent='TRANSPARENTE'; ap.style.color='#fff';
+  setTool('transp',document.getElementById('t-transp'));
+}
+
+function applyCust(){setColor(document.getElementById('cust-inp').value);}
+function norm(rgb){const m=rgb.match(/\d+/g);return m?'#'+m.slice(0,3).map(v=>parseInt(v).toString(16).padStart(2,'0')).join(''):rgb.toLowerCase();}
+function lum(hex){if(!hex||hex.length<7)return 0;const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;return .299*r+.587*g+.114*b;}
+
+function setBrush(sz,btn){brush=sz;document.querySelectorAll('.br').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');}
+
+function setTool(name,btn){
+  tool=name; lineStart=null;
+  document.querySelectorAll('.to').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+  else{const el=document.getElementById('t-'+name);if(el)el.classList.add('on');}
+  if(name!=='transp')isTransparent=false;
+}
+
+/* ════════════════════════════════════════
+   IMAGE GUIDE
+════════════════════════════════════════ */
+function dzOver(e){e.preventDefault();document.getElementById('dz').classList.add('ov');}
+function dzLeave(){document.getElementById('dz').classList.remove('ov');}
+function dzDrop(e){e.preventDefault();dzLeave();const f=e.dataTransfer?.files?.[0];if(f&&f.type.startsWith('image/'))processGuide(f);}
+function loadGuide(e){processGuide(e.target.files[0]);}
+
+function processGuide(file){
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      guideImg=img;
+      document.getElementById('guide-ghost').src=img.src;
+      renderGuideCanvas();
+      extractGuidePalette();
+      document.getElementById('guide-panel').style.display='flex';
+      document.getElementById('dz-txt').textContent=file.name.slice(0,22);
+      achStats.guide++;
+      checkAch();
+      notify('🖼️ Guía cargada — pon las coordenadas y haz clic en "Colocar guía aquí"','n-ok');
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderGuideCanvas(){
+  if(!guideImg)return;
+  const gc=document.getElementById('guide-canvas');
+  const ratio=guideImg.height/guideImg.width;
+  gc.width=200; gc.height=Math.round(200*ratio);
+  const gctx=gc.getContext('2d');
+  gctx.drawImage(guideImg,0,0,gc.width,gc.height);
+  // Grid overlay
+  const cw=gc.width/guideSize, ch=gc.height/(guideSize*ratio);
+  gctx.strokeStyle='rgba(255,255,255,0.12)'; gctx.lineWidth=0.5;
+  for(let x=0;x<gc.width;x+=cw){gctx.beginPath();gctx.moveTo(x,0);gctx.lineTo(x,gc.height);gctx.stroke();}
+  for(let y=0;y<gc.height;y+=ch){gctx.beginPath();gctx.moveTo(0,y);gctx.lineTo(gc.width,y);gctx.stroke();}
+  const gh=guideSize*Math.round(ratio*guideSize);
+  document.getElementById('guide-info').innerHTML=
+    `Imagen: ${guideImg.width}×${guideImg.height}px<br>`+
+    `En mapa: ${guideSize}×${Math.round(guideSize*ratio)} píxeles<br>`+
+    `<span style="font-size:8px;color:var(--text3)">La guía es solo visual — pinta encima de ella.</span>`;
+}
+
+function extractGuidePalette(){
+  if(!guideImg)return;
+  const sc=document.createElement('canvas');sc.width=60;sc.height=60;
+  const sctx=sc.getContext('2d');sctx.drawImage(guideImg,0,0,60,60);
+  const d=sctx.getImageData(0,0,60,60).data;
+  const cols={};
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<30)continue;
+    const r=Math.round(d[i]/30)*30, g=Math.round(d[i+1]/30)*30, b=Math.round(d[i+2]/30)*30;
+    const k='#'+[r,g,b].map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('');
+    cols[k]=(cols[k]||0)+1;
+  }
+  const top=Object.entries(cols).sort((a,b)=>b[1]-a[1]).slice(0,14);
+  const pal=document.getElementById('guide-pal');
+  pal.innerHTML='<div style="font-size:8px;color:var(--text2);width:100%;margin-bottom:2px">Colores principales — haz clic para usar:</div>';
+  top.forEach(([c])=>{
+    const sw=document.createElement('div');sw.className='gpsw';sw.style.background=c;sw.title=c;
+    sw.onclick=()=>setColor(c);pal.appendChild(sw);
+  });
+}
+
+function updGSz(){guideSize=+document.getElementById('gsz-r').value;document.getElementById('gsz-v').textContent=guideSize;renderGuideCanvas();updGuideGhost();}
+function updGOp(){guideOpacity=+document.getElementById('gop-r').value/100;document.getElementById('gop-v').textContent=document.getElementById('gop-r').value;document.getElementById('guide-ghost').style.opacity=guideOpacity;updGuideGhost();}
+
+function placeGuideAtCoords(){
+  if(!guideImg)return;
+  const gx=parseInt(document.getElementById('gx-inp').value)||0;
+  const gy=parseInt(document.getElementById('gy-inp').value)||0;
+  guidePosX=gx; guidePosY=gy; guideVisible=true;
+  updGuideGhost();
+  // Jump view to that position
+  jumpToCoords();
+  notify(`📌 Guía colocada en (${gx}, ${gy}) — pinta encima siguiendo los colores`,'n-ok');
+}
+
+function updGuideGhost(){
+  const gh=document.getElementById('guide-ghost');
+  if(!guideImg||!guideVisible){gh.style.display='none';return;}
+  const cs=3*scale;
+  const ratio=guideImg.height/guideImg.width;
+  const gw=guideSize*cs;
+  const gh2=Math.round(guideSize*ratio)*cs;
+  gh.style.display='block';
+  gh.style.left=(ox+guidePosX*cs)+'px';
+  gh.style.top =(oy+guidePosY*cs)+'px';
+  gh.style.width=gw+'px';
+  gh.style.height=gh2+'px';
+  gh.style.opacity=guideOpacity;
+}
+
+function clearGuide(){
+  guideImg=null;guideVisible=false;
+  document.getElementById('guide-ghost').style.display='none';
+  document.getElementById('guide-panel').style.display='none';
+  document.getElementById('dz-txt').textContent='Sube imagen como guía\nde colores y posición';
+}
+
+/* ════════════════════════════════════════
+   UI UPDATE
+════════════════════════════════════════ */
+function updUI(){
+  const p=isAdmin?'∞':myPts.toLocaleString();
+  const m=isAdmin?'∞':myMaxPts.toLocaleString();
+  document.getElementById('pts-val').textContent=p;
+  document.getElementById('pts-max').textContent='/ '+m;
+  const pct=isAdmin?100:Math.round((myPts/myMaxPts)*100);
+  document.getElementById('pts-bar').style.width=pct+'%';
+  document.getElementById('lv-circle').textContent=myLevel;
+  document.getElementById('lv-name').textContent=getLvName(myLevel);
+  const xpN=myLevel*100;
+  document.getElementById('lv-xp').textContent=`${myXP}/${xpN} XP`;
+  document.getElementById('lv-xpfill').style.width=Math.min(100,Math.round((myXP/xpN)*100))+'%';
+}
+
+function getLvName(lv){
+  const n=['Novato','Aprendiz','Pintor','Artista','Experto','Maestro','Gran Maestro','Campeón','Élite','Leyenda'];
+  if(lv<=10)return n[lv-1];
+  if(lv<=20)return`Leyenda ${lv-10}`;
+  if(lv<=50)return`Gran Leyenda ${lv-20}`;
+  if(lv<=100)return`Mítico ${lv-50}`;
+  return`Infinito ${lv-100}`;
+}
+
+/* ════════════════════════════════════════
+   LEADERBOARD
+════════════════════════════════════════ */
+function buildLB(data){
+  if(!data||!data.length)return;
+  const el=document.getElementById('lb');el.innerHTML='';
+  const medals=['🥇','🥈','🥉'];
+  data.forEach((u,i)=>{
+    const isMe=u.name===myName;
+    const col=PALETTE_COLORS[(i+1)%PALETTE_COLORS.length]||'#888';
+    const div=document.createElement('div');div.className='lbr';
+    div.innerHTML=`
+      <span style="min-width:18px;text-align:center;font-size:11px">${medals[i]||i+1}</span>
+      <div class="lbav" style="background:${col}22;color:${col}">${u.name[0].toUpperCase()}</div>
+      <div class="lbi">
+        <div class="lbn" style="color:${isMe?'var(--blue)':'var(--text)'}">${u.name}${isMe?' ✦':''}</div>
+        <div class="lbp">#${u.playerNum} · LV${u.level} · ${u.px.toLocaleString()} px</div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+/* ════════════════════════════════════════
+   ACHIEVEMENTS
+════════════════════════════════════════ */
+function checkAch(){
+  const s=achStats;
+  const check=(id,cond)=>{if(!earnedAch.has(id)&&cond){earnedAch.add(id);notify(`🏅 Logro: ${ACHIEVEMENTS.find(a=>a.id===id)?.ico} ${ACHIEVEMENTS.find(a=>a.id===id)?.name}`,'n-ach');}};
+  check('first',  s.px>=1);
+  check('p10',    s.px>=10);
+  check('p100',   s.px>=100);
+  check('p1k',    s.px>=1000);
+  check('p10k',   s.px>=10000);
+  check('p100k',  s.px>=100000);
+  check('lv5',    s.lv>=5);
+  check('lv10',   s.lv>=10);
+  check('lv25',   s.lv>=25);
+  check('lv50',   s.lv>=50);
+  check('lv100',  s.lv>=100);
+  check('guide',  s.guide>=1);
+  check('transp', s.transp>=1);
+  check('fill',   s.fill>=1);
+  check('line',   s.line>=1);
+  check('dark',   s.dark);
+  check('light',  s.light);
+  check('first1k',s.first1k);
+  check('colors', s.colors>=15);
+  check('admin',  isAdmin);
+  buildAchList();
+  document.getElementById('achbadge').textContent=earnedAch.size;
+}
+
+function buildAchList(){
+  const el=document.getElementById('ach-list');el.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const done=earnedAch.has(a.id);
+    const div=document.createElement('div');div.className='ai '+(done?'done':'lock');
+    div.innerHTML=`<div class="ai-ico">${a.ico}</div><div class="ai-info"><div class="ai-name">${a.name}</div><div class="ai-desc">${a.desc}</div></div><div class="ai-chk">${done?'✅':'🔒'}</div>`;
+    el.appendChild(div);
+  });
+}
+
+/* ════════════════════════════════════════
+   PROFILE
+════════════════════════════════════════ */
+function showProfile(){
+  const xpN=myLevel*100;
+  document.getElementById('pm-logo').innerHTML=
+    `<span class="lf">F</span><span class="lp">P</span><span class="ll">l</span><span class="la">a</span><span class="lc">c</span><span class="le">e</span>&nbsp;—&nbsp;${myName}`;
+  document.getElementById('pm-body').innerHTML=`
+    <b>Jugador #:</b> ${myPlayerNum}<br>
+    <b>Nivel:</b> ${myLevel} — ${getLvName(myLevel)}<br>
+    <b>XP:</b> ${myXP} / ${xpN} <span style="color:var(--text3);font-size:10px">(faltan ${xpN-myXP})</span><br>
+    <b>Puntos:</b> ${isAdmin?'∞':myPts} / ${isAdmin?'∞':myMaxPts}<br>
+    <b>Píxeles pintados:</b> ${myTotalPx.toLocaleString()}<br>
+    <b>Logros:</b> ${earnedAch.size} / ${ACHIEVEMENTS.length}<br>
+    ${isAdmin?'<br><span style="color:var(--red);font-weight:700">👑 Admin — pintura infinita · sin cooldown</span>':''}
+  `;
+  document.getElementById('prof-modal').style.display='flex';
+}
+
+/* ════════════════════════════════════════
+   ADMIN
+════════════════════════════════════════ */
+function adminClear(){if(!isAdmin)return;if(confirm('¿Borrar todo el mundo?'))send({type:'adminClear'});}
+function adminBan(){if(!isAdmin)return;const n=document.getElementById('ban-inp').value.trim();if(!n)return;if(confirm(`¿Banear a "${n}"?`))send({type:'adminBan',name:n});}
+function adminSetPts(){if(!isAdmin)return;const n=document.getElementById('pts-user-inp').value.trim();const p=+document.getElementById('pts-val-inp').value;if(!n||isNaN(p))return;send({type:'adminSetPoints',name:n,points:p});notify(`Dados ${p} puntos a ${n}`,'n-adm');}
+
+/* ════════════════════════════════════════
+   THEME + PANELS
+════════════════════════════════════════ */
+function toggleTheme(){
+  isDark=!isDark;
+  document.documentElement.setAttribute('data-theme',isDark?'dark':'light');
+  document.getElementById('theme-btn').textContent=isDark?'🌙':'☀️';
+  if(isDark)achStats.dark=true;else achStats.light=true;
+  checkAch();
+}
+
+function togglePanel(){
+  panelOpen=!panelOpen;
+  document.getElementById('lpanel').classList.toggle('hide',!panelOpen);
+  const pt=document.getElementById('ptoggle');
+  pt.textContent=panelOpen?'◀':'▶';
+  pt.classList.toggle('off',!panelOpen);
+  pt.style.left=panelOpen?'252px':'0';
+  document.getElementById('mmap').classList.toggle('shift',!panelOpen);
+}
+
+function toggleAch(){
+  achOpen=!achOpen;
+  document.getElementById('achpanel').classList.toggle('on',achOpen);
+}
+
+/* ════════════════════════════════════════
+   KEYBOARD
+════════════════════════════════════════ */
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){spaceDown=true;map.style.cursor='grab';e.preventDefault();}
+  if(e.key==='p'||e.key==='P')setTool('pixel',document.getElementById('t-pixel'));
+  if(e.key==='i'||e.key==='I')setTool('pick',document.getElementById('t-pick'));
+  if(e.key==='f'||e.key==='F')setTool('fill',document.getElementById('t-fill'));
+  if(e.key==='l'||e.key==='L')setTool('line',document.getElementById('t-line'));
+  if(e.key==='b'||e.key==='B')togglePaint();
+  if(e.key==='Enter'&&pendingPixel)confirmPaint();
+  if(e.key==='Escape'){cancelPaint();lineStart=null;}
+  if(e.key==='+'||e.key==='=')doZoom(1.2);
+  if(e.key==='-')doZoom(0.83);
+  if(e.key==='0')resetView();
+  if(e.key==='['&&brush>1)setBrush(Math.max(1,brush-2),null);
+  if(e.key===']')setBrush(Math.min(15,brush+2),null);
+});
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space'){spaceDown=false;map.style.cursor=paintMode?'crosshair':'default';}
+});
+
+/* ════════════════════════════════════════
+   UTILS
+════════════════════════════════════════ */
+function bres(x0,y0,x1,y1){const pts=[];let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx-dy;while(true){pts.push([x0,y0]);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>-dy){err-=dy;x0+=sx;}if(e2<dx){err+=dx;y0+=sy;}}return pts;}
+function notify(msg,cls=''){const c=document.getElementById('notifs');const d=document.createElement('div');d.className='ntf '+(cls||'');d.textContent=msg;c.appendChild(d);setTimeout(()=>d.remove(),3200);}
+
+/* ════════════════════════════════════════
+   ENTER WORLD
+════════════════════════════════════════ */
+function enterWorld(){
+  const n=document.getElementById('name-inp').value.trim();
+  if(!n){document.getElementById('join-err').textContent='Escribe un nombre de usuario.';return;}
+  myName=n;
+  document.getElementById('join-err').textContent='Conectando…';
+  connect();
+}
+document.getElementById('name-inp').addEventListener('keydown',e=>{if(e.key==='Enter')enterWorld();});
+
+/* ════════════════════════════════════════
+   BOOT
+════════════════════════════════════════ */
+window.addEventListener('resize',resize);
+buildPalette(); buildAchList(); resize();
+// Try auto-reconnect if token exists
+if(myToken){
+  const stored=JSON.parse(localStorage.getItem('fp_user')||'{}');
+  myName=stored.name||'Anon';
+  document.getElementById('name-inp').value=myName;
+}
+</script>
+</body>
+</html>
